@@ -8,6 +8,7 @@ import {
 import {
   DEFAULT_MONTHLY_REPORT_COVER,
   MONTHLY_REPORT_SIGNATURE_FIELDS,
+  MONTHLY_REPORT_SOCIAL_FIELDS,
   REPORT_PDF_SIGNATURE_DEFAULTS,
 } from "./reportSignatures";
 
@@ -39,6 +40,9 @@ export function settingsResponseToForm(
       : defaults.reportRole,
     preparedBy: String(data.preparedBy ?? defaults.preparedBy),
     companyWebsite: String(data.companyWebsite ?? defaults.companyWebsite),
+    facebookUrl: String(data.facebookUrl ?? defaults.facebookUrl),
+    instagramUrl: String(data.instagramUrl ?? defaults.instagramUrl),
+    linkedinUrl: String(data.linkedinUrl ?? defaults.linkedinUrl),
     buildingManager: String(data.buildingManager ?? defaults.buildingManager),
     operationsSupervisor: String(
       data.operationsSupervisor ?? defaults.operationsSupervisor,
@@ -68,6 +72,12 @@ export async function buildMonthlyReportSettingsFormData(
     options.companyWebsite.trim() ||
     DEFAULT_MONTHLY_REPORT_COVER.companyWebsite;
   fd.append("companyWebsite", companyWebsite);
+
+  // Always send social URLs. Blank keeps the cover icon with no link.
+  // The server stores https:// in front when the value has no http:// or https://.
+  for (const field of MONTHLY_REPORT_SOCIAL_FIELDS) {
+    fd.append(field.key, options[field.key].trim());
+  }
 
   for (const field of MONTHLY_REPORT_SIGNATURE_FIELDS) {
     fd.append(field.key, options[field.key].trim());

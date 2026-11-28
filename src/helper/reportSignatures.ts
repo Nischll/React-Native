@@ -31,7 +31,35 @@ export const DEFAULT_MONTHLY_REPORT_COVER: MonthlyReportCoverOptions = {
   reportRole: "BUILDING_MANAGER",
   preparedBy: "",
   companyWebsite: "https://www.alliancemaintenance.ca",
+  facebookUrl: "",
+  instagramUrl: "",
+  linkedinUrl: "",
 };
+
+export const MONTHLY_REPORT_SOCIAL_FIELDS: {
+  key: keyof Pick<
+    MonthlyReportCoverOptions,
+    "facebookUrl" | "instagramUrl" | "linkedinUrl"
+  >;
+  label: string;
+  placeholder: string;
+}[] = [
+  {
+    key: "facebookUrl",
+    label: "Facebook",
+    placeholder: "https://www.facebook.com/…",
+  },
+  {
+    key: "instagramUrl",
+    label: "Instagram",
+    placeholder: "https://www.instagram.com/…",
+  },
+  {
+    key: "linkedinUrl",
+    label: "LinkedIn",
+    placeholder: "https://www.linkedin.com/…",
+  },
+];
 
 export const MONTHLY_REPORT_LOGO_MAX_BYTES = 5 * 1024 * 1024;
 
@@ -95,6 +123,15 @@ export async function loadMonthlyReportCoverOptions(): Promise<MonthlyReportCove
       companyWebsite: String(
         parsed.companyWebsite ?? DEFAULT_MONTHLY_REPORT_COVER.companyWebsite,
       ),
+      facebookUrl: String(
+        parsed.facebookUrl ?? DEFAULT_MONTHLY_REPORT_COVER.facebookUrl,
+      ),
+      instagramUrl: String(
+        parsed.instagramUrl ?? DEFAULT_MONTHLY_REPORT_COVER.instagramUrl,
+      ),
+      linkedinUrl: String(
+        parsed.linkedinUrl ?? DEFAULT_MONTHLY_REPORT_COVER.linkedinUrl,
+      ),
     };
   } catch {
     return { ...DEFAULT_MONTHLY_REPORT_COVER };
@@ -110,6 +147,9 @@ export async function saveMonthlyReportCoverOptions(
       reportRole: value.reportRole,
       preparedBy: value.preparedBy,
       companyWebsite: value.companyWebsite,
+      facebookUrl: value.facebookUrl,
+      instagramUrl: value.instagramUrl,
+      linkedinUrl: value.linkedinUrl,
     }),
   );
 }
@@ -129,6 +169,9 @@ export async function saveMonthlyReportPdfOptions(
     reportRole,
     preparedBy,
     companyWebsite,
+    facebookUrl,
+    instagramUrl,
+    linkedinUrl,
     buildingManager,
     operationsSupervisor,
     operationsManager,
@@ -136,7 +179,14 @@ export async function saveMonthlyReportPdfOptions(
     director,
   } = value;
   await Promise.all([
-    saveMonthlyReportCoverOptions({ reportRole, preparedBy, companyWebsite }),
+    saveMonthlyReportCoverOptions({
+      reportRole,
+      preparedBy,
+      companyWebsite,
+      facebookUrl,
+      instagramUrl,
+      linkedinUrl,
+    }),
     saveReportPdfSignatures({
       buildingManager,
       operationsSupervisor,
@@ -198,6 +248,13 @@ export async function buildMonthlyReportPdfFormData(
     options.companyWebsite.trim() ||
     DEFAULT_MONTHLY_REPORT_COVER.companyWebsite;
   if (companyWebsite) fd.append("companyWebsite", companyWebsite);
+
+  // Non-blank social URLs override saved settings on generate. Blank is omitted
+  // so the saved link stays, and a missing value keeps the icon without a link.
+  for (const field of MONTHLY_REPORT_SOCIAL_FIELDS) {
+    const url = options[field.key].trim();
+    if (url) fd.append(field.key, url);
+  }
 
   for (const field of MONTHLY_REPORT_SIGNATURE_FIELDS) {
     const name = options[field.key].trim();

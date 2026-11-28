@@ -33,6 +33,10 @@ export type MonthlyReportCoverOptions = {
   reportRole: MonthlyReportRole;
   preparedBy: string;
   companyWebsite: string;
+  /** Blank keeps the cover icon with no link. */
+  facebookUrl: string;
+  instagramUrl: string;
+  linkedinUrl: string;
 };
 
 export type MonthlyReportPdfOptions = ReportPdfSignatures &
@@ -43,6 +47,9 @@ export type MonthlyReportSettingsResponse = {
   reportRole?: MonthlyReportRole | string | null;
   preparedBy?: string | null;
   companyWebsite?: string | null;
+  facebookUrl?: string | null;
+  instagramUrl?: string | null;
+  linkedinUrl?: string | null;
   companyLogoUrl?: string | null;
   buildingManager?: string | null;
   operationsSupervisor?: string | null;

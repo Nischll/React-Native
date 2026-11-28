@@ -16,6 +16,7 @@ import {
 import {
   MONTHLY_REPORT_ROLE_OPTIONS,
   MONTHLY_REPORT_SIGNATURE_FIELDS,
+  MONTHLY_REPORT_SOCIAL_FIELDS,
   monthlyReportRoleLabel,
   validateMonthlyReportLogo,
 } from "@/src/helper/reportSignatures";
@@ -192,6 +193,31 @@ export default function ReportSettings() {
               autoCapitalize="none"
               keyboardType="url"
             />
+
+            <View className="mt-4 rounded-xl border border-slate-200 bg-slate-50 p-3">
+              <Text className="text-xs font-semibold text-textPrimary">
+                Social links
+              </Text>
+              <Text className="text-[11px] text-textSecondary mt-1 mb-3">
+                Cover icons open these URLs. Leave a field blank to show the
+                icon without a link. A value without http:// or https:// is
+                saved with https:// in front.
+              </Text>
+              {MONTHLY_REPORT_SOCIAL_FIELDS.map((field, index) => (
+                <View key={field.key} className={index === 0 ? "" : "mt-3"}>
+                  <AppInput
+                    label={field.label}
+                    value={draft[field.key]}
+                    onChangeText={(text) =>
+                      setDraft((prev) => ({ ...prev, [field.key]: text }))
+                    }
+                    placeholder={field.placeholder}
+                    autoCapitalize="none"
+                    keyboardType="url"
+                  />
+                </View>
+              ))}
+            </View>
 
             <View className="mt-3">
               <FilePicker
