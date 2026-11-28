@@ -33,13 +33,23 @@ export const useGetMonthlyReport = (
 
 const SETTINGS_PATH = "/reporting/monthly/settings";
 
-export const useGetMonthlyReportSettings = (enabled = true) =>
-  useApiQuery<ApiListResponse<MonthlyReportSettingsResponse>>(SETTINGS_PATH, {
-    enabled,
-    retry: 0,
-    staleTime: 5 * 60 * 1000,
-    axiosConfig: { skipGlobalLoading: true },
-  });
+export const useGetMonthlyReportSettings = (
+  buildingId?: number | null,
+  enabled = true,
+) => {
+  const shouldFetch =
+    enabled && buildingId != null && Number.isFinite(buildingId) && buildingId > 0;
+  return useApiQuery<ApiListResponse<MonthlyReportSettingsResponse>>(
+    SETTINGS_PATH,
+    {
+      enabled: shouldFetch,
+      retry: 0,
+      staleTime: 5 * 60 * 1000,
+      queryParams: shouldFetch ? { buildingId: buildingId! } : undefined,
+      axiosConfig: { skipGlobalLoading: true },
+    },
+  );
+};
 
 function headerContentType(headers: unknown): string {
   if (!headers || typeof headers !== "object") return "";
@@ -52,15 +62,19 @@ function headerContentType(headers: unknown): string {
   return String(h["content-type"] ?? h["Content-Type"] ?? "");
 }
 
-/** Saved company logo as a data URI, or null when none is stored. */
-export async function fetchMonthlyReportSettingsLogo(): Promise<string | null> {
+/** Saved company logo for this building, or null when none is stored. */
+export async function fetchMonthlyReportSettingsLogo(
+  buildingId: number,
+): Promise<string | null> {
   try {
     const response = await apiService.get(`${SETTINGS_PATH}/logo`, {
+      params: { buildingId },
       responseType: "arraybuffer",
       transformResponse: [(data: unknown) => data],
       skipGlobalLoading: true,
       headers: { Accept: "image/*,*/*" },
     } as {
+      params: { buildingId: number };
       responseType: "arraybuffer";
       transformResponse: ((data: unknown) => unknown)[];
       skipGlobalLoading: boolean;
@@ -80,14 +94,19 @@ export async function fetchMonthlyReportSettingsLogo(): Promise<string | null> {
 
 export async function saveMonthlyReportSettings(
   options: MonthlyReportPdfOptions,
+  buildingId: number,
   configured: boolean,
   companyLogo?: PickedFile | null,
   removeLogo?: boolean,
 ): Promise<void> {
-  const formData = await buildMonthlyReportSettingsFormData(options, {
-    companyLogo,
-    removeLogo,
-  });
+  const formData = await buildMonthlyReportSettingsFormData(
+    options,
+    buildingId,
+    {
+      companyLogo,
+      removeLogo,
+    },
+  );
   const config = { skipGlobalLoading: true } as {
     skipGlobalLoading: boolean;
   };
@@ -98,7 +117,7 @@ export async function saveMonthlyReportSettings(
   }
 }
 
-/** PDF uses saved account settings. Only month and building are sent. */
+/** PDF uses that building’s saved setup. Only month and buildingId are sent. */
 export async function fetchMonthlyReportPdf(
   month: string,
   buildingId: number,

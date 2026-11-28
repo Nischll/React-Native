@@ -58,12 +58,14 @@ export function settingsResponseToForm(
 /** Multipart body for POST/PUT /reporting/monthly/settings */
 export async function buildMonthlyReportSettingsFormData(
   options: MonthlyReportPdfOptions,
+  buildingId: number,
   opts?: {
     companyLogo?: PickedFile | null;
     removeLogo?: boolean;
   },
 ): Promise<FormData> {
   const fd = new FormData();
+  fd.append("buildingId", String(buildingId));
   const role = options.reportRole || DEFAULT_MONTHLY_REPORT_COVER.reportRole;
   fd.append("reportRole", role);
   fd.append("preparedBy", options.preparedBy.trim());

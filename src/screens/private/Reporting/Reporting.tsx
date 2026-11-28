@@ -335,7 +335,7 @@ export default function Reporting() {
         Download PDF Report
       </AppButton>
       <Text className="text-[11px] text-textSecondary mt-2 px-1">
-        PDF downloads use your saved cover, logo, and signatures.
+        PDF downloads use this building’s saved cover, logo, and signatures.
       </Text>
 
       {!buildingId ? (

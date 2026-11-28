@@ -5,6 +5,7 @@ import {
 } from "@/src/api/reporting.api";
 import PageHeader from "@/src/components/layout/PageHeader";
 import AppButton from "@/src/components/ui/AppButton";
+import AppIcon from "@/src/components/ui/AppIcon";
 import AppInput from "@/src/components/ui/AppInput";
 import Card from "@/src/components/ui/Card";
 import { FilePicker, PickedFile } from "@/src/components/ui/FilePicker";
@@ -20,12 +21,18 @@ import {
   monthlyReportRoleLabel,
   validateMonthlyReportLogo,
 } from "@/src/helper/reportSignatures";
+import { useAuth } from "@/src/providers/AuthProvider";
 import { MonthlyReportPdfOptions } from "@/src/types/reporting.types";
 import { showToast } from "@/src/utils/toast";
 import { useQueryClient } from "@tanstack/react-query";
 import { useEffect, useState } from "react";
 import { ActivityIndicator, Text, View } from "react-native";
 import { KeyboardAwareScrollView } from "react-native-keyboard-aware-scroll-view";
+
+function buildingShortName(label?: string | null): string {
+  if (!label?.trim()) return "No building selected";
+  return label.split("(")[0]?.trim() || label.trim();
+}
 
 function errorMessage(error: unknown): string {
   if (error && typeof error === "object" && "response" in error) {
@@ -41,7 +48,10 @@ function errorMessage(error: unknown): string {
 
 export default function ReportSettings() {
   const queryClient = useQueryClient();
-  const { data, isLoading } = useGetMonthlyReportSettings(true);
+  const { user, buildingId, selectedBuilding, openBuildingSelectDialog } =
+    useAuth();
+  const canSwitchBuilding = (user?.buildingList?.length ?? 0) > 1;
+  const { data, isLoading } = useGetMonthlyReportSettings(buildingId, true);
   const settings = data?.data;
   const configured = settings?.configured === true;
 
@@ -59,22 +69,22 @@ export default function ReportSettings() {
     setLogoFile(null);
     setRemoveLogo(false);
     setLogoError(null);
-  }, [settings]);
+  }, [settings, buildingId]);
 
   useEffect(() => {
     let cancelled = false;
-    if (!configured || removeLogo) {
+    if (!configured || removeLogo || buildingId == null) {
       setSavedLogoUri(null);
       return;
     }
     void (async () => {
-      const uri = await fetchMonthlyReportSettingsLogo();
+      const uri = await fetchMonthlyReportSettingsLogo(buildingId);
       if (!cancelled) setSavedLogoUri(uri);
     })();
     return () => {
       cancelled = true;
     };
-  }, [configured, removeLogo, settings?.companyLogoUrl]);
+  }, [configured, removeLogo, settings?.companyLogoUrl, buildingId]);
 
   const roleLabel = monthlyReportRoleLabel(draft.reportRole);
   const logoValue: PickedFile | null =
@@ -89,10 +99,15 @@ export default function ReportSettings() {
       : null);
 
   const handleSave = async () => {
+    if (buildingId == null) {
+      showToast("error", "Select a building. Report settings are saved per building.");
+      return;
+    }
     setSaving(true);
     try {
       await saveMonthlyReportSettings(
         draft,
+        buildingId,
         configured,
         logoFile,
         removeLogo && !logoFile,
@@ -105,8 +120,8 @@ export default function ReportSettings() {
       showToast(
         "success",
         configured
-          ? "Report settings updated. Monthly PDFs will use this setup."
-          : "Report settings saved. Monthly PDFs will use this setup.",
+          ? "Report settings updated. Monthly PDFs for this building will use this setup."
+          : "Report settings saved. Monthly PDFs for this building will use this setup.",
       );
     } catch (error) {
       showToast("error", errorMessage(error));
@@ -128,21 +143,63 @@ export default function ReportSettings() {
         showBackButton
         icon="stats-chart"
         title="Report Settings"
-        subtitle="Cover details, logo, and signature names for your monthly PDFs"
+        subtitle="Cover, logo, and signatures for this building’s monthly PDFs"
       />
+
+      <Card className="px-4 py-3 mb-3">
+        <View className="flex-row items-center gap-3">
+          <View className="h-8 w-8 items-center justify-center rounded-lg bg-slate-100">
+            <AppIcon name="business-outline" size={16} color="#64748B" />
+          </View>
+          <View className="flex-1 min-w-0">
+            <Text className="text-[11px] font-medium uppercase tracking-wider text-textSecondary">
+              Building
+            </Text>
+            <Text
+              className="text-sm font-semibold text-textPrimary"
+              numberOfLines={1}
+            >
+              {buildingShortName(selectedBuilding?.label)}
+            </Text>
+          </View>
+          {canSwitchBuilding ? (
+            <AppButton
+              variant="outline"
+              size="sm"
+              fullWidth={false}
+              onPress={openBuildingSelectDialog}
+            >
+              Switch building
+            </AppButton>
+          ) : null}
+        </View>
+      </Card>
 
       <Card className="p-4 mb-3">
         <Text className="text-base font-semibold text-textPrimary">
           Monthly report setup
         </Text>
         <Text className="text-xs text-textSecondary mt-1">
-          {configured
-            ? "Saved for your account. PDF downloads only need month and building."
-            : "Save once. After that, PDF downloads use this setup automatically."}
+          {buildingId == null
+            ? "Select a building to load or save report settings."
+            : configured
+              ? "Saved for this building. PDF downloads only need month and building."
+              : "Save once for this building. After that, PDF downloads use this setup automatically."}
         </Text>
       </Card>
 
-      {isLoading ? (
+      {buildingId == null ? (
+        <View className="py-16 items-center px-6">
+          <Text className="text-sm text-textSecondary text-center">
+            Choose a building to configure monthly report settings.
+          </Text>
+          <View className="mt-4 w-full">
+            <AppButton onPress={openBuildingSelectDialog}>
+              Choose building
+            </AppButton>
+          </View>
+        </View>
+      ) : isLoading ? (
         <View className="py-16 items-center">
           <ActivityIndicator />
           <Text className="text-sm text-textSecondary mt-3">

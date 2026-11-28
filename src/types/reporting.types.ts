@@ -44,6 +44,7 @@ export type MonthlyReportPdfOptions = ReportPdfSignatures &
 
 export type MonthlyReportSettingsResponse = {
   configured?: boolean;
+  buildingId?: number | null;
   reportRole?: MonthlyReportRole | string | null;
   preparedBy?: string | null;
   companyWebsite?: string | null;
