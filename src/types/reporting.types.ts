@@ -37,3 +37,16 @@ export type MonthlyReportCoverOptions = {
 
 export type MonthlyReportPdfOptions = ReportPdfSignatures &
   MonthlyReportCoverOptions;
+
+export type MonthlyReportSettingsResponse = {
+  configured?: boolean;
+  reportRole?: MonthlyReportRole | string | null;
+  preparedBy?: string | null;
+  companyWebsite?: string | null;
+  companyLogoUrl?: string | null;
+  buildingManager?: string | null;
+  operationsSupervisor?: string | null;
+  operationsManager?: string | null;
+  generalManager?: string | null;
+  director?: string | null;
+};

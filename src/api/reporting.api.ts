@@ -1,8 +1,14 @@
 import { PickedFile } from "../components/ui/FilePicker";
-import { buildMonthlyReportPdfFormData } from "../helper/reportSignatures";
+import { buildMonthlyReportSettingsFormData } from "../helper/monthlyReportSettings";
 import { postAuthenticatedPdf } from "../helper/savePdfFile";
 import { useApiQuery } from "../hooks/api/useApiQuery";
-import { MonthlyReportPdfOptions, MonthlyReportResponse } from "../types/reporting.types";
+import {
+  MonthlyReportPdfOptions,
+  MonthlyReportResponse,
+  MonthlyReportSettingsResponse,
+} from "../types/reporting.types";
+import { Buffer } from "buffer";
+import { apiService } from "./client";
 import { ApiListResponse } from "./auth.api";
 
 export const useGetMonthlyReport = (
@@ -25,18 +31,80 @@ export const useGetMonthlyReport = (
   );
 };
 
-/** Binary PDF — POST multipart cover + signatures + optional logo. */
+const SETTINGS_PATH = "/reporting/monthly/settings";
+
+export const useGetMonthlyReportSettings = (enabled = true) =>
+  useApiQuery<ApiListResponse<MonthlyReportSettingsResponse>>(SETTINGS_PATH, {
+    enabled,
+    retry: 0,
+    staleTime: 5 * 60 * 1000,
+    axiosConfig: { skipGlobalLoading: true },
+  });
+
+function headerContentType(headers: unknown): string {
+  if (!headers || typeof headers !== "object") return "";
+  const h = headers as Record<string, unknown> & {
+    get?: (key: string) => unknown;
+  };
+  if (typeof h.get === "function") {
+    return String(h.get("content-type") ?? h.get("Content-Type") ?? "");
+  }
+  return String(h["content-type"] ?? h["Content-Type"] ?? "");
+}
+
+/** Saved company logo as a data URI, or null when none is stored. */
+export async function fetchMonthlyReportSettingsLogo(): Promise<string | null> {
+  try {
+    const response = await apiService.get(`${SETTINGS_PATH}/logo`, {
+      responseType: "arraybuffer",
+      transformResponse: [(data: unknown) => data],
+      skipGlobalLoading: true,
+      headers: { Accept: "image/*,*/*" },
+    } as {
+      responseType: "arraybuffer";
+      transformResponse: ((data: unknown) => unknown)[];
+      skipGlobalLoading: boolean;
+      headers: { Accept: string };
+    });
+    const contentType = headerContentType(response.headers).toLowerCase();
+    if (contentType.includes("application/json")) return null;
+    const base64 = Buffer.from(response.data as ArrayBuffer).toString("base64");
+    if (!base64 || base64.length < 16) return null;
+    const mime = contentType.split(";")[0]?.trim() || "image/png";
+    if (!mime.startsWith("image/")) return null;
+    return `data:${mime};base64,${base64}`;
+  } catch {
+    return null;
+  }
+}
+
+export async function saveMonthlyReportSettings(
+  options: MonthlyReportPdfOptions,
+  configured: boolean,
+  companyLogo?: PickedFile | null,
+  removeLogo?: boolean,
+): Promise<void> {
+  const formData = await buildMonthlyReportSettingsFormData(options, {
+    companyLogo,
+    removeLogo,
+  });
+  const config = { skipGlobalLoading: true } as {
+    skipGlobalLoading: boolean;
+  };
+  if (configured) {
+    await apiService.put(SETTINGS_PATH, formData, config);
+  } else {
+    await apiService.post(SETTINGS_PATH, formData, config);
+  }
+}
+
+/** PDF uses saved account settings. Only month and building are sent. */
 export async function fetchMonthlyReportPdf(
   month: string,
   buildingId: number,
-  options: MonthlyReportPdfOptions,
-  companyLogo?: PickedFile | null,
 ): Promise<string> {
-  const formData = await buildMonthlyReportPdfFormData(
-    month,
-    buildingId,
-    options,
-    companyLogo,
-  );
+  const formData = new FormData();
+  formData.append("month", month);
+  formData.append("buildingId", String(buildingId));
   return postAuthenticatedPdf("/reporting/monthly/pdf", formData);
 }

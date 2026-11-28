@@ -2,24 +2,16 @@ import {
   fetchMonthlyReportPdf,
   useGetMonthlyReport,
 } from "@/src/api/reporting.api";
-import MonthlyReportPdfSheet from "@/src/components/domain/MonthlyReportPdfSheet";
 import PageHeader from "@/src/components/layout/PageHeader";
 import AppButton from "@/src/components/ui/AppButton";
 import AppIcon from "@/src/components/ui/AppIcon";
 import Card from "@/src/components/ui/Card";
-import { PickedFile } from "@/src/components/ui/FilePicker";
 import MonthYearPicker from "@/src/components/ui/MonthYearPicker";
-import { saveMonthlyReportPdfOptions } from "@/src/helper/reportSignatures";
-import {
-  saveAndSharePdf,
-  waitForModalDismiss,
-} from "@/src/helper/savePdfFile";
+import { saveAndSharePdf } from "@/src/helper/savePdfFile";
 import { useAuth } from "@/src/providers/AuthProvider";
-import {
-  MonthlyReportPdfOptions,
-  MonthlyReportResponse,
-} from "@/src/types/reporting.types";
+import { MonthlyReportResponse } from "@/src/types/reporting.types";
 import { PAGE_SIZE } from "@/src/utils/listPagination";
+import { router } from "expo-router";
 import { useMemo, useState } from "react";
 import { Alert, Pressable, ScrollView, Text, View } from "react-native";
 
@@ -245,7 +237,6 @@ function ReportSection({
 export default function Reporting() {
   const { buildingId, selectedBuilding } = useAuth();
   const [downloading, setDownloading] = useState(false);
-  const [sheetVisible, setSheetVisible] = useState(false);
   const [month, setMonth] = useState(() => {
     const n = new Date();
     return `${n.getFullYear()}-${String(n.getMonth() + 1).padStart(2, "0")}`;
@@ -272,10 +263,7 @@ export default function Reporting() {
     [report],
   );
 
-  const handleDownloadPdf = async (
-    options: MonthlyReportPdfOptions,
-    logo: PickedFile | null,
-  ) => {
+  const handleDownloadPdf = async () => {
     if (!buildingId || !month || !/^\d{4}-\d{2}$/.test(month)) {
       Alert.alert(
         "Select month",
@@ -285,15 +273,8 @@ export default function Reporting() {
     }
     setDownloading(true);
     try {
-      const base64 = await fetchMonthlyReportPdf(
-        month,
-        buildingId,
-        options,
-        logo,
-      );
+      const base64 = await fetchMonthlyReportPdf(month, buildingId);
       await saveAndSharePdf(`monthly-report-${month}.pdf`, base64);
-      setSheetVisible(false);
-      await waitForModalDismiss();
     } catch (e) {
       const message =
         e instanceof Error && e.message
@@ -305,27 +286,7 @@ export default function Reporting() {
     }
   };
 
-  const openDownloadSheet = () => {
-    if (!buildingId || !month || !/^\d{4}-\d{2}$/.test(month)) {
-      Alert.alert(
-        "Select month",
-        "Choose a calendar month and building first.",
-      );
-      return;
-    }
-    setSheetVisible(true);
-  };
-
-  const handleConfirmDownload = async (
-    options: MonthlyReportPdfOptions,
-    logo: PickedFile | null,
-  ) => {
-    await saveMonthlyReportPdfOptions(options);
-    await handleDownloadPdf(options, logo);
-  };
-
   return (
-    <>
     <ScrollView
       className="flex-1"
       contentContainerStyle={{ paddingBottom: 40 }}
@@ -358,13 +319,24 @@ export default function Reporting() {
       </View>
 
       <AppButton
+        variant="outline"
+        leftIcon="settings-outline"
+        onPress={() => router.push("/(private)/reporting/settings")}
+      >
+        Report settings
+      </AppButton>
+      <View className="h-2" />
+      <AppButton
         leftIcon="download-outline"
-        onPress={openDownloadSheet}
+        onPress={() => void handleDownloadPdf()}
         loading={downloading}
         disabled={!buildingId}
       >
         Download PDF Report
       </AppButton>
+      <Text className="text-[11px] text-textSecondary mt-2 px-1">
+        PDF downloads use your saved cover, logo, and signatures.
+      </Text>
 
       {!buildingId ? (
         <Text className="text-sm text-textSecondary mt-4 px-1">
@@ -436,16 +408,5 @@ export default function Reporting() {
         </View>
       )}
     </ScrollView>
-    {buildingId ? (
-      <MonthlyReportPdfSheet
-        visible={sheetVisible}
-        month={month}
-        buildingId={buildingId}
-        loading={downloading}
-        onClose={() => setSheetVisible(false)}
-        onSubmit={handleConfirmDownload}
-      />
-    ) : null}
-    </>
   );
 }
