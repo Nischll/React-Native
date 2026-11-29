@@ -3,10 +3,12 @@ import AppButton from "@/src/components/ui/AppButton";
 import AppInput from "@/src/components/ui/AppInput";
 import PasswordInput from "@/src/components/ui/PasswordInput";
 import { useAuth } from "@/src/providers/AuthProvider";
+import { router } from "expo-router";
 import { useState } from "react";
 import {
   Image,
   Keyboard,
+  Pressable,
   StatusBar,
   Text,
   TouchableWithoutFeedback,
@@ -99,6 +101,15 @@ export default function LoginScreen() {
                 placeholder="Enter your password"
                 size="md"
               />
+
+              <Pressable
+                onPress={() => router.push("/(public)/forgot-password")}
+                className="self-end -mt-1"
+              >
+                <Text className="text-sm font-medium text-primary">
+                  Forgot password?
+                </Text>
+              </Pressable>
 
               {/* Login Button */}
               <AppButton

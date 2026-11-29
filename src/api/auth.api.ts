@@ -43,3 +43,15 @@ export const useLogoutMutation = () => {
     showSuccessToast: true,
   });
 };
+
+export const useForgotPasswordMutation = () =>
+  useApiMutation<{ email: string }>("post", "/auth/forgot-password", {
+    showSuccessToast: false,
+  });
+
+export const useResetPasswordMutation = () =>
+  useApiMutation<{ token: string; newPassword: string }>(
+    "post",
+    "/auth/reset-password",
+    { showSuccessToast: false },
+  );
