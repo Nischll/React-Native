@@ -4,6 +4,7 @@ import { showToast } from "@/src/utils/toast";
 import { router, usePathname, type Href } from "expo-router";
 import { useState, type ComponentProps } from "react";
 import { Modal, Pressable, ScrollView, Text, View } from "react-native";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 type IconName = ComponentProps<typeof AppIcon>["name"];
 
@@ -32,6 +33,7 @@ function openList(pathname: Href, currentPath: string, params: Record<string, st
 export default function DashboardShortcuts() {
   const pathname = usePathname();
   const { buildingId } = useAuth();
+  const insets = useSafeAreaInsets();
   const [open, setOpen] = useState(false);
 
   const closeAnd = (action: () => void) => {
@@ -218,13 +220,14 @@ export default function DashboardShortcuts() {
         statusBarTranslucent
         onRequestClose={() => setOpen(false)}
       >
-        <Pressable
-          className="flex-1 justify-end bg-black/40"
-          onPress={() => setOpen(false)}
-        >
+        <View className="flex-1 justify-end">
           <Pressable
-            onPress={() => undefined}
-            className="max-h-[80%] rounded-t-3xl bg-white px-4 pb-8 pt-4"
+            className="absolute inset-0 bg-black/40"
+            onPress={() => setOpen(false)}
+          />
+          <View
+            className="max-h-[84%] rounded-t-3xl bg-white px-4 pt-4"
+            style={{ paddingBottom: Math.max(16, insets.bottom + 8) }}
           >
             <Text className="mb-3 text-lg font-bold text-textPrimary">
               Shortcuts
@@ -259,8 +262,8 @@ export default function DashboardShortcuts() {
                 </View>
               ))}
             </ScrollView>
-          </Pressable>
-        </Pressable>
+          </View>
+        </View>
       </Modal>
     </>
   );

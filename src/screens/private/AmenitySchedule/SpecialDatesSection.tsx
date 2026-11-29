@@ -174,6 +174,7 @@ export default function SpecialDatesSection({
           value={draft.date || undefined}
           onChange={(date) => setDraft((prev) => ({ ...prev, date }))}
           placeholder="Select date"
+          clearable
         />
 
         <View className="flex-row items-center justify-between mt-4 mb-2">
@@ -182,6 +183,7 @@ export default function SpecialDatesSection({
           </Text>
           <Switch
             value={!draft.isAllowed}
+            disabled={!!saving}
             onValueChange={(closed) =>
               setDraft((prev) => ({
                 ...prev,

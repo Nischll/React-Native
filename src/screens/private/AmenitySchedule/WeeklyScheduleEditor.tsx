@@ -36,8 +36,8 @@ export default function WeeklyScheduleEditor({
             key={key}
             className="rounded-xl border border-slate-200 bg-white px-3 py-3"
           >
-            <View className="flex-row items-center justify-between gap-3">
-              <Text className="text-sm font-semibold text-textPrimary w-24">
+            <View className="flex-row items-start justify-between gap-3">
+              <Text className="text-sm font-semibold text-textPrimary flex-1 pr-2">
                 {label}
               </Text>
               <View className="flex-row items-center gap-2">

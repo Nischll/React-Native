@@ -34,6 +34,7 @@ const FAB_H = 48;
 const PLUS_SIZE = 48;
 const CLUSTER_GAP = 8;
 const ASK_W = 120;
+const ASK_W_COMPACT = 102;
 const FAB_W = PLUS_SIZE + CLUSTER_GAP + ASK_W;
 
 type DockPos = { x: number; y: number };
@@ -53,7 +54,10 @@ function clampFab(
 }
 
 function panelSize(bounds: Size) {
-  const panelW = Math.min(360, Math.max(0, bounds.w - EDGE_PAD * 2));
+  const compact = bounds.w < 390;
+  const panelW = compact
+    ? Math.min(420, Math.max(0, bounds.w - EDGE_PAD * 1.25))
+    : Math.min(360, Math.max(0, bounds.w - EDGE_PAD * 2));
   const maxPanelH = Math.max(200, bounds.h - FAB_H - PANEL_GAP - EDGE_PAD * 2);
   const panelH = Math.min(maxPanelH, Math.min(420, bounds.h * 0.7));
   return { panelW, panelH };
@@ -114,7 +118,6 @@ export default function TaskAiChatDock({ bottomReserve = 0 }: Props) {
   const [input, setInput] = useState("");
   const [messages, setMessages] = useState<ChatMessage[]>([]);
   const [pos, setPos] = useState<DockPos | null>(null);
-  const [bounds, setBounds] = useState({ w: 0, h: 0 });
   const [fabSize, setFabSize] = useState({ w: FAB_W, h: FAB_H });
   const [keyboardH, setKeyboardH] = useState(0);
 
@@ -183,7 +186,6 @@ export default function TaskAiChatDock({ bottomReserve = 0 }: Props) {
     const { width, height } = e.nativeEvent.layout;
     if (width < 8 || height < 8) return;
     boundsRef.current = { ...boundsRef.current, w: width, h: height };
-    setBounds({ w: width, h: height });
     if (loadedRef.current) {
       if (posRef.current) applyPos(posRef.current);
       return;
@@ -325,6 +327,9 @@ export default function TaskAiChatDock({ bottomReserve = 0 }: Props) {
   };
 
   const area = usable();
+  const compactUi = area.w < 390;
+  const askW = compactUi ? ASK_W_COMPACT : ASK_W;
+  const dynamicFabW = PLUS_SIZE + CLUSTER_GAP + askW;
   const { panelW, panelH } = panelSize(area);
   const panel = pos
     ? placePanel(pos, fabSize, area, { w: panelW, h: panelH })
@@ -539,6 +544,7 @@ export default function TaskAiChatDock({ bottomReserve = 0 }: Props) {
               left: pos.x,
               top: pos.y,
               height: FAB_H,
+              width: dynamicFabW,
               flexDirection: "row",
               alignItems: "center",
             }}
@@ -553,13 +559,13 @@ export default function TaskAiChatDock({ bottomReserve = 0 }: Props) {
               style={{
                 marginLeft: CLUSTER_GAP,
                 height: FAB_H,
-                width: ASK_W,
+                width: askW,
                 flexDirection: "row",
                 alignItems: "center",
                 justifyContent: "center",
                 borderRadius: FAB_H / 2,
                 backgroundColor: "#453956",
-                paddingHorizontal: 16,
+                paddingHorizontal: compactUi ? 12 : 16,
                 shadowColor: "#000",
                 shadowOpacity: 0.16,
                 shadowRadius: 8,
@@ -577,7 +583,7 @@ export default function TaskAiChatDock({ bottomReserve = 0 }: Props) {
                 style={{ marginLeft: 8 }}
                 numberOfLines={1}
               >
-                {open ? "Close" : "Ask AI"}
+                {open ? "Close" : compactUi ? "Ask" : "Ask AI"}
               </Text>
             </View>
           </View>

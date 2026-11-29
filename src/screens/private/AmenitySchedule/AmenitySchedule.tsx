@@ -75,6 +75,7 @@ export default function AmenitySchedule() {
 
   const selectedAmenity = amenities.find((amenity) => amenity.id === amenityId);
   const guestSuite = isGuestSuiteAmenity(selectedAmenity?.name);
+  const canEdit = amenities.length > 0;
 
   const { data: ruleResponse, isLoading: ruleLoading } = useGetAmenityRule(
     buildingId ?? undefined,
@@ -153,10 +154,13 @@ export default function AmenitySchedule() {
       {
         buildingId,
         amenityId,
-        maxAllowedDays:
-          guestSuite && maxAllowedDays.trim()
-            ? Number(maxAllowedDays)
-            : null,
+        maxAllowedDays: (() => {
+          if (!guestSuite) return null;
+          const raw = maxAllowedDays.trim();
+          if (!raw) return null;
+          const parsed = Number(raw);
+          return Number.isFinite(parsed) && parsed > 0 ? parsed : null;
+        })(),
         active: true,
         days: daysForPayload(days),
       },
@@ -296,6 +300,7 @@ export default function AmenitySchedule() {
           onChange={(value) => setAmenityId(Number(value))}
           options={amenityOptions}
           placeholder={amenitiesLoading ? "Loading…" : "Select amenity"}
+          mode="inline"
         />
         {guestSuite ? (
           <View className="mt-3">
@@ -336,6 +341,7 @@ export default function AmenitySchedule() {
             <AppButton
               onPress={() => saveWeekly()}
               loading={upsertRule.isPending}
+              disabled={!canEdit}
             >
               Save weekly schedule
             </AppButton>
@@ -343,6 +349,7 @@ export default function AmenitySchedule() {
               <AppButton
                 variant="outline"
                 loading={disableRule.isPending}
+                disabled={!canEdit}
                 onPress={() =>
                   disableRule.mutate(
                     { pathVars: { id: ruleId } },
@@ -373,7 +380,7 @@ export default function AmenitySchedule() {
         </Text>
         <SpecialDatesSection
           dates={specialDates}
-          canEdit
+          canEdit={canEdit}
           disabled={
             addSpecial.isPending ||
             updateSpecial.isPending ||
