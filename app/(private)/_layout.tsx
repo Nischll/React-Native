@@ -42,5 +42,5 @@ function GlobalAssistDock() {
   // Stack screens keep a bottom-right add button; sit the dock above it.
   const bottomReserve = onTabs ? tabBarHeight : insets.bottom + 88;
 
-  return <TaskAiChatDock bottomReserve={bottomReserve} />;
+  return <TaskAiChatDock bottomReserve={bottomReserve} mode="sidebar" />;
 }

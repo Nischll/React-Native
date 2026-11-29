@@ -29,7 +29,7 @@ import {
 } from "@/src/types/amenitySchedule.types";
 import { showToast } from "@/src/utils/toast";
 import { useQueryClient } from "@tanstack/react-query";
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { ActivityIndicator, Text, View } from "react-native";
 import { KeyboardAwareScrollView } from "react-native-keyboard-aware-scroll-view";
 
@@ -89,8 +89,6 @@ export default function AmenitySchedule() {
   const deleteSpecial = useDeleteAmenityRuleSpecialDate();
   const disableRule = useDisableAmenityRule();
 
-  const lastSyncedKey = useRef("");
-
   const invalidateRules = () =>
     queryClient.invalidateQueries({ queryKey: ["/amenity-rules"] });
 
@@ -107,20 +105,10 @@ export default function AmenitySchedule() {
   }, [amenities]);
 
   useEffect(() => {
-    lastSyncedKey.current = "";
-  }, [buildingId, amenityId]);
-
-  useEffect(() => {
     if (buildingId == null || amenityId == null) return;
     if (ruleResponse == null) return;
     const rule = extractAmenityRule(ruleResponse.data, buildingId, amenityId);
     if (rule.amenityId !== amenityId) return;
-    const key = `${buildingId}-${amenityId}`;
-    if (lastSyncedKey.current === key) {
-      if (rule.id != null) setRuleId(rule.id);
-      return;
-    }
-    lastSyncedKey.current = key;
     setRuleId(rule.id);
     setDays(rule.days);
     setMaxAllowedDays(

@@ -107,9 +107,15 @@ type ChatMessage = {
 type Props = {
   /** Extra space reserved at the bottom (sibling FAB). */
   bottomReserve?: number;
+  /** sidebar = anchored context buttons at bottom-right, floating = draggable cluster */
+  mode?: "sidebar" | "floating";
 };
 
-export default function TaskAiChatDock({ bottomReserve = 0 }: Props) {
+export default function TaskAiChatDock({
+  bottomReserve = 0,
+  mode = "floating",
+}: Props) {
+  const sidebarMode = mode === "sidebar";
   const { buildingId } = useAuth();
   const chatMut = useTaskAiChat();
   const { modelReady } = useTaskAiModelStatus(true);
@@ -186,6 +192,15 @@ export default function TaskAiChatDock({ bottomReserve = 0 }: Props) {
     const { width, height } = e.nativeEvent.layout;
     if (width < 8 || height < 8) return;
     boundsRef.current = { ...boundsRef.current, w: width, h: height };
+    if (sidebarMode) {
+      const area = usable();
+      const fab = fabSizeRef.current;
+      applyPos({
+        x: Math.max(EDGE_PAD, area.w - fab.w - EDGE_PAD),
+        y: Math.max(EDGE_PAD, area.h - fab.h - EDGE_PAD),
+      });
+      return;
+    }
     if (loadedRef.current) {
       if (posRef.current) applyPos(posRef.current);
       return;
@@ -329,7 +344,7 @@ export default function TaskAiChatDock({ bottomReserve = 0 }: Props) {
   const area = usable();
   const compactUi = area.w < 390;
   const askW = compactUi ? ASK_W_COMPACT : ASK_W;
-  const dynamicFabW = PLUS_SIZE + CLUSTER_GAP + askW;
+  const dynamicFabW = sidebarMode ? PLUS_SIZE : PLUS_SIZE + CLUSTER_GAP + askW;
   const { panelW, panelH } = panelSize(area);
   const panel = pos
     ? placePanel(pos, fabSize, area, { w: panelW, h: panelH })
@@ -543,27 +558,40 @@ export default function TaskAiChatDock({ bottomReserve = 0 }: Props) {
               position: "absolute",
               left: pos.x,
               top: pos.y,
-              height: FAB_H,
+              height: sidebarMode ? FAB_H * 2 + CLUSTER_GAP + 10 : FAB_H,
               width: dynamicFabW,
-              flexDirection: "row",
+              flexDirection: sidebarMode ? "column" : "row",
               alignItems: "center",
+              justifyContent: "center",
+              borderRadius: sidebarMode ? 28 : 0,
+              backgroundColor: sidebarMode ? "rgba(255,255,255,0.92)" : "transparent",
+              borderWidth: sidebarMode ? 1 : 0,
+              borderColor: sidebarMode ? "#E2E8F0" : "transparent",
+              paddingVertical: sidebarMode ? 5 : 0,
+              shadowColor: sidebarMode ? "#000" : "transparent",
+              shadowOpacity: sidebarMode ? 0.1 : 0,
+              shadowRadius: sidebarMode ? 8 : 0,
+              shadowOffset: { width: 0, height: 3 },
+              elevation: sidebarMode ? 8 : 0,
             }}
           >
             <DashboardShortcuts />
-            <View
-              {...fabPan.panHandlers}
+            <Pressable
+              {...(sidebarMode ? {} : fabPan.panHandlers)}
               accessibilityRole="button"
               accessibilityLabel={
                 open ? "Close Ask Task AI" : "Open Ask Task AI"
               }
+              onPress={sidebarMode ? () => setOpen((v) => !v) : undefined}
               style={{
-                marginLeft: CLUSTER_GAP,
+                marginLeft: sidebarMode ? 0 : CLUSTER_GAP,
+                marginTop: sidebarMode ? CLUSTER_GAP : 0,
                 height: FAB_H,
-                width: askW,
+                width: sidebarMode ? PLUS_SIZE : askW,
                 flexDirection: "row",
                 alignItems: "center",
                 justifyContent: "center",
-                borderRadius: FAB_H / 2,
+                borderRadius: PLUS_SIZE / 2,
                 backgroundColor: "#453956",
                 paddingHorizontal: compactUi ? 12 : 16,
                 shadowColor: "#000",
@@ -580,12 +608,15 @@ export default function TaskAiChatDock({ bottomReserve = 0 }: Props) {
               />
               <Text
                 className="text-sm font-semibold text-white"
-                style={{ marginLeft: 8 }}
+                style={{
+                  marginLeft: sidebarMode ? 0 : 8,
+                  display: sidebarMode ? "none" : "flex",
+                }}
                 numberOfLines={1}
               >
                 {open ? "Close" : compactUi ? "Ask" : "Ask AI"}
               </Text>
-            </View>
+            </Pressable>
           </View>
       ) : null}
     </View>
