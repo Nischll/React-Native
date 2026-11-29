@@ -110,7 +110,7 @@ export default function TimeWindowsEditor({
   };
 
   return (
-    <View className="flex-1 gap-2">
+    <View className="gap-2">
       {windows.length === 0 ? (
         <Text className="text-xs text-textSecondary">All day</Text>
       ) : (
