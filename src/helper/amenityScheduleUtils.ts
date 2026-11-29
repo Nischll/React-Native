@@ -28,7 +28,7 @@ export function normalizeTimeWindows(
   legacyEnd?: unknown,
 ): AmenityTimeWindow[] {
   if (Array.isArray(raw)) {
-    return raw
+    const windows = raw
       .filter(
         (item): item is Record<string, unknown> =>
           !!item && typeof item === "object",
@@ -36,7 +36,9 @@ export function normalizeTimeWindows(
       .map((item) => ({
         startTime: toHHmm(item.startTime as string | null),
         endTime: toHHmm(item.endTime as string | null),
-      }));
+      }))
+      .filter((w) => w.startTime || w.endTime);
+    if (windows.length > 0) return windows;
   }
   const start = toHHmm(legacyStart as string | null);
   const end = toHHmm(legacyEnd as string | null);

@@ -30,11 +30,26 @@ function openList(pathname: Href, currentPath: string, params: Record<string, st
   router.navigate({ pathname, params } as Href);
 }
 
-export default function DashboardShortcuts() {
+export default function DashboardShortcuts({
+  trigger = "button",
+  open: openProp,
+  onOpenChange,
+}: {
+  trigger?: "button" | "none";
+  open?: boolean;
+  onOpenChange?: (next: boolean) => void;
+}) {
   const pathname = usePathname();
   const { buildingId } = useAuth();
   const insets = useSafeAreaInsets();
-  const [open, setOpen] = useState(false);
+  const [internalOpen, setInternalOpen] = useState(false);
+  const controlled = typeof openProp === "boolean";
+  const open = controlled ? !!openProp : internalOpen;
+
+  const setOpen = (next: boolean) => {
+    if (!controlled) setInternalOpen(next);
+    onOpenChange?.(next);
+  };
 
   const closeAnd = (action: () => void) => {
     setOpen(false);
@@ -190,28 +205,30 @@ export default function DashboardShortcuts() {
 
   return (
     <>
-      <Pressable
-        onPress={() => setOpen(true)}
-        accessibilityRole="button"
-        accessibilityLabel="Shortcuts"
-        style={{
-          height: PLUS_SIZE,
-          width: PLUS_SIZE,
-          borderRadius: PLUS_SIZE / 2,
-          backgroundColor: "#FFFFFF",
-          borderWidth: 1,
-          borderColor: "#E2E8F0",
-          alignItems: "center",
-          justifyContent: "center",
-          shadowColor: "#000",
-          shadowOpacity: 0.16,
-          shadowRadius: 8,
-          shadowOffset: { width: 0, height: 3 },
-          elevation: 6,
-        }}
-      >
-        <AppIcon name="add" size={22} color="#453956" />
-      </Pressable>
+      {trigger === "button" ? (
+        <Pressable
+          onPress={() => setOpen(true)}
+          accessibilityRole="button"
+          accessibilityLabel="Shortcuts"
+          style={{
+            height: PLUS_SIZE,
+            width: PLUS_SIZE,
+            borderRadius: PLUS_SIZE / 2,
+            backgroundColor: "#FFFFFF",
+            borderWidth: 1,
+            borderColor: "#E2E8F0",
+            alignItems: "center",
+            justifyContent: "center",
+            shadowColor: "#000",
+            shadowOpacity: 0.16,
+            shadowRadius: 8,
+            shadowOffset: { width: 0, height: 3 },
+            elevation: 6,
+          }}
+        >
+          <AppIcon name="add" size={22} color="#453956" />
+        </Pressable>
+      ) : null}
 
       <Modal
         visible={open}

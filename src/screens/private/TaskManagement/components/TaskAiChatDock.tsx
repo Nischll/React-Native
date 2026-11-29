@@ -121,6 +121,8 @@ export default function TaskAiChatDock({
   const { modelReady } = useTaskAiModelStatus(true);
 
   const [open, setOpen] = useState(false);
+  const [menuOpen, setMenuOpen] = useState(false);
+  const [shortcutsOpen, setShortcutsOpen] = useState(false);
   const [input, setInput] = useState("");
   const [messages, setMessages] = useState<ChatMessage[]>([]);
   const [pos, setPos] = useState<DockPos | null>(null);
@@ -161,6 +163,10 @@ export default function TaskAiChatDock({
   useEffect(() => {
     posRef.current = pos;
   }, [pos]);
+
+  useEffect(() => {
+    if (open || shortcutsOpen) setMenuOpen(false);
+  }, [open, shortcutsOpen]);
 
   useEffect(() => {
     boundsRef.current = { ...boundsRef.current, bottomReserve, keyboardH };
@@ -550,6 +556,14 @@ export default function TaskAiChatDock({
             </View>
           ) : null}
 
+      {sidebarMode ? (
+        <DashboardShortcuts
+          trigger="none"
+          open={shortcutsOpen}
+          onOpenChange={setShortcutsOpen}
+        />
+      ) : null}
+
       {pos ? (
           <View
             onLayout={onFabLayout}
@@ -558,7 +572,7 @@ export default function TaskAiChatDock({
               position: "absolute",
               left: pos.x,
               top: pos.y,
-              height: sidebarMode ? FAB_H * 2 + CLUSTER_GAP + 10 : FAB_H,
+              height: FAB_H,
               width: dynamicFabW,
               flexDirection: sidebarMode ? "column" : "row",
               alignItems: "center",
@@ -575,48 +589,118 @@ export default function TaskAiChatDock({
               elevation: sidebarMode ? 8 : 0,
             }}
           >
-            <DashboardShortcuts />
-            <Pressable
-              {...(sidebarMode ? {} : fabPan.panHandlers)}
-              accessibilityRole="button"
-              accessibilityLabel={
-                open ? "Close Ask Task AI" : "Open Ask Task AI"
-              }
-              onPress={sidebarMode ? () => setOpen((v) => !v) : undefined}
-              style={{
-                marginLeft: sidebarMode ? 0 : CLUSTER_GAP,
-                marginTop: sidebarMode ? CLUSTER_GAP : 0,
-                height: FAB_H,
-                width: sidebarMode ? PLUS_SIZE : askW,
-                flexDirection: "row",
-                alignItems: "center",
-                justifyContent: "center",
-                borderRadius: PLUS_SIZE / 2,
-                backgroundColor: "#453956",
-                paddingHorizontal: compactUi ? 12 : 16,
-                shadowColor: "#000",
-                shadowOpacity: 0.16,
-                shadowRadius: 8,
-                shadowOffset: { width: 0, height: 3 },
-                elevation: 6,
-              }}
-            >
-              <AppIcon
-                name={open ? "close" : "chatbubble-ellipses-outline"}
-                size={20}
-                color="#fff"
-              />
-              <Text
-                className="text-sm font-semibold text-white"
-                style={{
-                  marginLeft: sidebarMode ? 0 : 8,
-                  display: sidebarMode ? "none" : "flex",
-                }}
-                numberOfLines={1}
-              >
-                {open ? "Close" : compactUi ? "Ask" : "Ask AI"}
-              </Text>
-            </Pressable>
+            {sidebarMode ? (
+              <>
+                {menuOpen ? (
+                  <View
+                    style={{
+                      position: "absolute",
+                      right: PLUS_SIZE + 10,
+                      bottom: 0,
+                      minWidth: 152,
+                    }}
+                    className="rounded-2xl border border-slate-200 bg-white p-2"
+                  >
+                    <Pressable
+                      className="flex-row items-center gap-2 rounded-xl px-3 py-2.5"
+                      onPress={() => {
+                        setMenuOpen(false);
+                        setOpen(true);
+                      }}
+                    >
+                      <AppIcon
+                        name="chatbubble-ellipses-outline"
+                        size={18}
+                        color="#453956"
+                      />
+                      <Text className="text-sm font-semibold text-slate-800">
+                        Ask AI
+                      </Text>
+                    </Pressable>
+                    <Pressable
+                      className="mt-1 flex-row items-center gap-2 rounded-xl px-3 py-2.5"
+                      onPress={() => {
+                        setMenuOpen(false);
+                        setShortcutsOpen(true);
+                      }}
+                    >
+                      <AppIcon name="add" size={18} color="#453956" />
+                      <Text className="text-sm font-semibold text-slate-800">
+                        Shortcuts
+                      </Text>
+                    </Pressable>
+                  </View>
+                ) : null}
+                <Pressable
+                  accessibilityRole="button"
+                  accessibilityLabel="Open actions menu"
+                  onPress={() => {
+                    if (open) setOpen(false);
+                    setMenuOpen((v) => !v);
+                  }}
+                  style={{
+                    height: PLUS_SIZE,
+                    width: PLUS_SIZE,
+                    alignItems: "center",
+                    justifyContent: "center",
+                    borderRadius: PLUS_SIZE / 2,
+                    backgroundColor: "#453956",
+                    shadowColor: "#000",
+                    shadowOpacity: 0.16,
+                    shadowRadius: 8,
+                    shadowOffset: { width: 0, height: 3 },
+                    elevation: 6,
+                  }}
+                >
+                  <AppIcon
+                    name={menuOpen ? "close" : "menu-outline"}
+                    size={20}
+                    color="#fff"
+                  />
+                </Pressable>
+              </>
+            ) : (
+              <>
+                <DashboardShortcuts />
+                <Pressable
+                  {...fabPan.panHandlers}
+                  accessibilityRole="button"
+                  accessibilityLabel={
+                    open ? "Close Ask Task AI" : "Open Ask Task AI"
+                  }
+                  style={{
+                    marginLeft: CLUSTER_GAP,
+                    height: FAB_H,
+                    width: askW,
+                    flexDirection: "row",
+                    alignItems: "center",
+                    justifyContent: "center",
+                    borderRadius: PLUS_SIZE / 2,
+                    backgroundColor: "#453956",
+                    paddingHorizontal: compactUi ? 12 : 16,
+                    shadowColor: "#000",
+                    shadowOpacity: 0.16,
+                    shadowRadius: 8,
+                    shadowOffset: { width: 0, height: 3 },
+                    elevation: 6,
+                  }}
+                  onPress={() => setOpen((v) => !v)}
+                >
+                  <AppIcon
+                    name={open ? "close" : "chatbubble-ellipses-outline"}
+                    size={20}
+                    color="#fff"
+                  />
+                  <Text
+                    className="text-sm font-semibold text-white"
+                    style={{ marginLeft: 8 }}
+                    numberOfLines={1}
+                  >
+                    {open ? "Close" : compactUi ? "Ask" : "Ask AI"}
+                  </Text>
+                </Pressable>
+              </>
+            )}
           </View>
       ) : null}
     </View>

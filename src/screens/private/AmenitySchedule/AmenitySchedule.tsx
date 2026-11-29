@@ -160,6 +160,12 @@ export default function AmenitySchedule() {
             amenityId,
           );
           if (saved.id) setRuleId(saved.id);
+          setDays(saved.days);
+          setMaxAllowedDays(
+            saved.maxAllowedDays != null && Number.isFinite(saved.maxAllowedDays)
+              ? String(saved.maxAllowedDays)
+              : "",
+          );
           void invalidateRules();
           after?.(saved.id);
         },
