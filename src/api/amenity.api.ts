@@ -36,6 +36,18 @@ export const useGetAmenityById = (id?: number, enabled = true) =>
     retry: 0,
   });
 
+export const useGetAmenityByBuilding = (
+  buildingId?: number,
+  enabled = true,
+) =>
+  useApiQuery<ApiListResponseArray<AmenityResponse>>(
+    buildingId != null ? `/amenity/building/${buildingId}` : "/amenity/building/0",
+    {
+      enabled: enabled && buildingId != null && buildingId > 0,
+      retry: 0,
+    },
+  );
+
 export const useAddAmenity = () =>
   useApiMutation<AmenityRequest>("post", "/amenity");
 

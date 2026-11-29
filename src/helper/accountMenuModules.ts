@@ -43,6 +43,7 @@ const MASTER_MGMT_PATHS = new Set([
   "/category-management",
   "/task-status-management",
   "/amenity-management",
+  "/amenity-schedule",
   "/tower-management",
   "/trade-directory",
 ]);

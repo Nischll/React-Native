@@ -8,6 +8,7 @@ import Card from "@/src/components/ui/Card";
 import { CollapsibleCard } from "@/src/components/ui/CollapsibleCard";
 import ModuleCard from "@/src/components/ui/ModuleCard";
 import { BASE_URL } from "@/src/constants/env";
+import { hasAmenityManagementAccess } from "@/src/helper/amenityManagementAccess";
 import { getAccountMenuModules } from "@/src/helper/accountMenuModules";
 import { AvatarPicker } from "@/src/helper/AvatarPicker";
 import { mapToAppRoute } from "@/src/helper/mapToAppRoute";
@@ -111,6 +112,9 @@ export default function Profile() {
   const accountMenuModules = useMemo(
     () => getAccountMenuModules(user?.moduleList ?? []),
     [user?.moduleList],
+  );
+  const canSetupAmenitySchedule = hasAmenityManagementAccess(
+    user?.moduleList,
   );
 
   const handleLogout = () => {
@@ -547,6 +551,25 @@ export default function Profile() {
               </View>
               <AppIcon name="chevron-forward" size={18} color="#94A3B8" />
             </Pressable>
+            {canSetupAmenitySchedule ? (
+              <Pressable
+                onPress={() => router.push("/(private)/amenity-schedule")}
+                className="mb-3 flex-row items-center rounded-2xl border border-primary/30 bg-primary/5 px-4 py-4 active:opacity-80"
+              >
+                <View className="mr-4 h-12 w-12 items-center justify-center rounded-2xl bg-primary/10">
+                  <AppIcon name="calendar" size={22} color="#453956" />
+                </View>
+                <View className="flex-1">
+                  <Text className="text-base font-semibold text-textPrimary">
+                    Amenity Schedule
+                  </Text>
+                  <Text className="mt-1 text-xs text-textMuted">
+                    Weekly hours and special dates for amenities
+                  </Text>
+                </View>
+                <AppIcon name="chevron-forward" size={18} color="#94A3B8" />
+              </Pressable>
+            ) : null}
             {accountMenuModules.map((mod) => (
                 <ModuleCard
                   key={mod.code || mod.name}
