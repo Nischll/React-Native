@@ -201,10 +201,14 @@ export default function TaskAiChatDock({
     if (sidebarMode) {
       const area = usable();
       const fab = fabSizeRef.current;
-      applyPos({
-        x: Math.max(EDGE_PAD, area.w - fab.w - EDGE_PAD),
-        y: Math.max(EDGE_PAD, area.h - fab.h - EDGE_PAD),
-      });
+      if (posRef.current) {
+        applyPos(posRef.current);
+      } else {
+        applyPos({
+          x: Math.max(EDGE_PAD, area.w - fab.w - EDGE_PAD),
+          y: Math.max(EDGE_PAD, area.h - fab.h - EDGE_PAD),
+        });
+      }
       return;
     }
     if (loadedRef.current) {
@@ -292,6 +296,39 @@ export default function TaskAiChatDock({
       onPanResponderMove: (_, g) => moveDrag(g.dx, g.dy),
       onPanResponderRelease: () => endDrag(false),
       onPanResponderTerminate: () => endDrag(false),
+    }),
+  ).current;
+
+  const sidebarFabPan = useRef(
+    PanResponder.create({
+      onStartShouldSetPanResponder: () => true,
+      onStartShouldSetPanResponderCapture: () => true,
+      onMoveShouldSetPanResponder: (_, g) =>
+        Math.hypot(g.dx, g.dy) > DRAG_THRESHOLD,
+      onMoveShouldSetPanResponderCapture: (_, g) =>
+        Math.hypot(g.dx, g.dy) > DRAG_THRESHOLD,
+      onPanResponderTerminationRequest: () => false,
+      onPanResponderGrant: beginDrag,
+      onPanResponderMove: (_, g) => moveDrag(g.dx, g.dy),
+      onPanResponderRelease: () => {
+        const drag = dragRef.current;
+        if (drag?.moved) {
+          const current = posRef.current;
+          if (current) applyPos(current, true);
+        } else {
+          if (open) setOpen(false);
+          setMenuOpen((v) => !v);
+        }
+        dragRef.current = null;
+      },
+      onPanResponderTerminate: () => {
+        const drag = dragRef.current;
+        if (drag?.moved) {
+          const current = posRef.current;
+          if (current) applyPos(current, true);
+        }
+        dragRef.current = null;
+      },
     }),
   ).current;
 
@@ -631,34 +668,29 @@ export default function TaskAiChatDock({
                     </Pressable>
                   </View>
                 ) : null}
-                <View>
-                  <Pressable
-                    accessibilityRole="button"
-                    accessibilityLabel="Open actions menu"
-                    onPress={() => {
-                      if (open) setOpen(false);
-                      setMenuOpen((v) => !v);
-                    }}
-                    style={{
-                      height: PLUS_SIZE,
-                      width: PLUS_SIZE,
-                      alignItems: "center",
-                      justifyContent: "center",
-                      borderRadius: PLUS_SIZE / 2,
-                      backgroundColor: "#453956",
-                      shadowColor: "#000",
-                      shadowOpacity: 0.16,
-                      shadowRadius: 8,
-                      shadowOffset: { width: 0, height: 3 },
-                      elevation: 6,
-                    }}
-                  >
-                    <AppIcon
-                      name={menuOpen ? "close" : "menu-outline"}
-                      size={20}
-                      color="#fff"
-                    />
-                  </Pressable>
+                <View
+                  {...sidebarFabPan.panHandlers}
+                  accessibilityRole="button"
+                  accessibilityLabel="Open actions menu"
+                  style={{
+                    height: PLUS_SIZE,
+                    width: PLUS_SIZE,
+                    alignItems: "center",
+                    justifyContent: "center",
+                    borderRadius: PLUS_SIZE / 2,
+                    backgroundColor: "#453956",
+                    shadowColor: "#000",
+                    shadowOpacity: 0.16,
+                    shadowRadius: 8,
+                    shadowOffset: { width: 0, height: 3 },
+                    elevation: 6,
+                  }}
+                >
+                  <AppIcon
+                    name={menuOpen ? "close" : "menu-outline"}
+                    size={20}
+                    color="#fff"
+                  />
                 </View>
               </>
             ) : (
