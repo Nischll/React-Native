@@ -201,10 +201,14 @@ export default function TaskAiChatDock({
     if (sidebarMode) {
       const area = usable();
       const fab = fabSizeRef.current;
-      applyPos({
-        x: Math.max(EDGE_PAD, area.w - fab.w - EDGE_PAD),
-        y: Math.max(EDGE_PAD, area.h - fab.h - EDGE_PAD),
-      });
+      if (posRef.current) {
+        applyPos(posRef.current);
+      } else {
+        applyPos({
+          x: Math.max(EDGE_PAD, area.w - fab.w - EDGE_PAD),
+          y: Math.max(EDGE_PAD, area.h - fab.h - EDGE_PAD),
+        });
+      }
       return;
     }
     if (loadedRef.current) {
