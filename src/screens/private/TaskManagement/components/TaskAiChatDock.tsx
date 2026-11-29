@@ -302,12 +302,32 @@ export default function TaskAiChatDock({
   const sidebarFabPan = useRef(
     PanResponder.create({
       onStartShouldSetPanResponder: () => true,
+      onStartShouldSetPanResponderCapture: () => true,
       onMoveShouldSetPanResponder: (_, g) =>
+        Math.hypot(g.dx, g.dy) > DRAG_THRESHOLD,
+      onMoveShouldSetPanResponderCapture: (_, g) =>
         Math.hypot(g.dx, g.dy) > DRAG_THRESHOLD,
       onPanResponderGrant: beginDrag,
       onPanResponderMove: (_, g) => moveDrag(g.dx, g.dy),
-      onPanResponderRelease: () => endDrag(false),
-      onPanResponderTerminate: () => endDrag(false),
+      onPanResponderRelease: () => {
+        const drag = dragRef.current;
+        if (drag?.moved) {
+          const current = posRef.current;
+          if (current) applyPos(current, true);
+        } else {
+          if (open) setOpen(false);
+          setMenuOpen((v) => !v);
+        }
+        dragRef.current = null;
+      },
+      onPanResponderTerminate: () => {
+        const drag = dragRef.current;
+        if (drag?.moved) {
+          const current = posRef.current;
+          if (current) applyPos(current, true);
+        }
+        dragRef.current = null;
+      },
     }),
   ).current;
 
@@ -651,10 +671,6 @@ export default function TaskAiChatDock({
                   {...sidebarFabPan.panHandlers}
                   accessibilityRole="button"
                   accessibilityLabel="Open actions menu"
-                  onPress={() => {
-                    if (open) setOpen(false);
-                    setMenuOpen((v) => !v);
-                  }}
                   style={{
                     height: PLUS_SIZE,
                     width: PLUS_SIZE,
