@@ -295,6 +295,18 @@ export default function TaskAiChatDock({
     }),
   ).current;
 
+  const sidebarFabPan = useRef(
+    PanResponder.create({
+      onStartShouldSetPanResponder: () => true,
+      onMoveShouldSetPanResponder: (_, g) =>
+        Math.hypot(g.dx, g.dy) > DRAG_THRESHOLD,
+      onPanResponderGrant: beginDrag,
+      onPanResponderMove: (_, g) => moveDrag(g.dx, g.dy),
+      onPanResponderRelease: () => endDrag(false),
+      onPanResponderTerminate: () => endDrag(false),
+    }),
+  ).current;
+
   const send = () => {
     const question = input.trim();
     if (!question || chatMut.isPending || !modelReady) return;
@@ -632,6 +644,7 @@ export default function TaskAiChatDock({
                   </View>
                 ) : null}
                 <Pressable
+                  {...sidebarFabPan.panHandlers}
                   accessibilityRole="button"
                   accessibilityLabel="Open actions menu"
                   onPress={() => {
